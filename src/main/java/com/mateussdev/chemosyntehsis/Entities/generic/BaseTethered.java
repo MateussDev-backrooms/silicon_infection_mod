@@ -1,5 +1,6 @@
 package com.mateussdev.chemosyntehsis.Entities.generic;
 
+import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Core.ModBlocks;
 import com.mateussdev.chemosyntehsis.Core.ModEntities;
 import com.mateussdev.chemosyntehsis.Core.ModMutations;
@@ -52,7 +53,7 @@ import java.util.*;
 public class BaseTethered extends BaseSiliconite implements IGenomeModifiable {
     protected BaseTethered(EntityType<? extends Monster> p_33002_, Level p_33003_) {
         super(p_33002_, p_33003_);
-        this.tetherChance = 0.6f;
+        this.tetherChance = Config.COMMON.tethered_tether_chance.get().floatValue();
         this.discardOnTether = false;
         this.metabolismEvolutionThreshold = 300;
     }

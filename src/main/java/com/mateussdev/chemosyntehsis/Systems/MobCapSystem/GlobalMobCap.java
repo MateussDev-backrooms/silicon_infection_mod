@@ -11,6 +11,8 @@ public class GlobalMobCap {
 
     public static final int BULB_CAP = 180;
 
+
+    //TODO: This is waay too laggy pull the count of a mob from the list of mobs that are in render distance
     public static boolean canSpawnUnique(ServerLevel level, EntityType<?> type, BlockPos pos, int maxCount, int radius) {
         AABB searchBox = new AABB(pos).inflate(radius);
 

@@ -1,5 +1,6 @@
 package com.mateussdev.chemosyntehsis.Entities.Projectiles.basic_bulbs;
 
+import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Core.ModEntities;
 import com.mateussdev.chemosyntehsis.Core.ModSounds;
 import com.mateussdev.chemosyntehsis.Entities.generic.BaseGib;
@@ -43,7 +44,8 @@ public class BulbProjectileEntity extends AbstractArrow implements GeoAnimatable
     }
 
     public static final EntityDataAccessor<Integer> TRANSFORM_TIMER = SynchedEntityData.defineId(BulbProjectileEntity.class, EntityDataSerializers.INT);
-    public final int TRANSFORM_IN_SECONDS = 30;
+    public final int TRANSFORM_IN_SECONDS = Config.COMMON.bulb_projectile_to_veg_bulb_time.get();
+    private final int MERGE_REQUIREMENT = Config.COMMON.bulb_projectile_merge_requirement.get();
 
     public boolean mustMerge = false;
 
@@ -74,7 +76,7 @@ public class BulbProjectileEntity extends AbstractArrow implements GeoAnimatable
                                 c -> c != this && !c.mustMerge
                         );
 
-                        if (nearby.size() + 1 >= 5) {
+                        if (nearby.size() + 1 >= MERGE_REQUIREMENT) {
                             initiateMerge(nearby);
                         }
                     }

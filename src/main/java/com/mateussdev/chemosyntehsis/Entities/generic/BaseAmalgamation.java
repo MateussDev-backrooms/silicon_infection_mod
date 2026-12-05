@@ -47,11 +47,34 @@ public class BaseAmalgamation extends BaseOrganelle implements IDspReceptor {
     @Override
     public List<DSPThreshold> getThresholds() { return thresholds; }
 
+    private int toRemoveBlocks = -1;
     @Override
     public void tick() {
         super.tick();
 
         if(level() instanceof ServerLevel slvl) {
+
+            if(tickCount % 5 == 0) {
+                Direction attachDir = entityData.get(ALIGNMENT);
+
+                AABB removeBox = getBoundingBox().inflate(0.33f).move(attachDir.getNormal().getX(), attachDir.getNormal().getY(), attachDir.getNormal().getZ());
+                if(toRemoveBlocks == -1) {
+                    toRemoveBlocks = BlockPos.betweenClosedStream(removeBox).toArray().length;
+                }
+
+                if(toRemoveBlocks > 0) {
+                    for(BlockPos pos : BlockPos.betweenClosed((int) removeBox.minX, (int) removeBox.minY, (int) removeBox.minZ, (int) removeBox.maxX, (int) removeBox.maxY, (int) removeBox.maxZ)) {
+                        BlockState state = slvl.getBlockState(pos);
+
+                        if(state.getDestroySpeed(slvl, pos) < 20f) {
+                            slvl.destroyBlock(pos, false);
+                        }
+
+                        toRemoveBlocks--;
+                    }
+                }
+            }
+
             if (basePlacementT < 60) {
 
                 //Platform creation
@@ -93,18 +116,7 @@ public class BaseAmalgamation extends BaseOrganelle implements IDspReceptor {
                         count++;
                     }
 
-                    AABB removeBox = getBoundingBox().move(attachDir.getNormal().getX(), attachDir.getNormal().getY(), attachDir.getNormal().getZ());
 
-                    for(BlockPos pos : BlockPos.randomBetweenClosed(random,
-                            3, Math.round((float) removeBox.minX), Math.round((float) removeBox.minY), Math.round((float) removeBox.minZ),
-                            Math.round((float) removeBox.maxX), Math.round((float) removeBox.maxY), Math.round((float) removeBox.maxZ)
-                    )) {
-                        BlockState state = slvl.getBlockState(pos);
-
-                        if(state.getDestroySpeed(slvl, pos) < 20f) {
-                            slvl.destroyBlock(pos, false);
-                        }
-                    }
                 }
                 basePlacementT++;
             }

@@ -1,6 +1,7 @@
 package com.mateussdev.chemosyntehsis.Entities.Projectiles.bulb_harpoon;
 
 import com.mateussdev.chemosyntehsis.Blocks.FleshPileBlock;
+import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Core.ModEntities;
 import com.mateussdev.chemosyntehsis.Entities.Projectiles.AbstractHarpoonProjectile;
 import com.mateussdev.chemosyntehsis.Entities.chunk_of_flesh.ChunkOfFlesh;
@@ -32,9 +33,11 @@ public class BulbHarpoonEntity extends AbstractHarpoonProjectile implements GeoA
     }
     public BulbHarpoonEntity(Level level, LivingEntity shooter) {
         super(ModEntities.BULB_HARPOON_PROJECTILE.get(), level, true, true, false);
-        this.pickup = Pickup.CREATIVE_ONLY;
+        this.pickup = Pickup.DISALLOWED;
         this.setOwner(shooter);
     }
+
+    private static final float HARPOON_DAMAGE = Config.COMMON.bulb_harpoon_damage.get().floatValue();
 
     @Override
     protected ItemStack getPickupItem() {

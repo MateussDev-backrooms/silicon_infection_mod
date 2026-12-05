@@ -1,6 +1,7 @@
 package com.mateussdev.chemosyntehsis.Entities.Vegetated.vasc_roller;
 
 import com.mateussdev.chemosyntehsis.Blocks.FleshPileBlock;
+import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Core.ModEntities;
 import com.mateussdev.chemosyntehsis.Entities.GibEntities.flesh_gib.GibFlesh;
 import com.mateussdev.chemosyntehsis.Entities.Projectiles.AbstractHarpoonProjectile;
@@ -9,6 +10,7 @@ import com.mateussdev.chemosyntehsis.Entities.chunk_of_flesh.ChunkOfFlesh;
 import com.mateussdev.chemosyntehsis.Entities.generic.BaseAmalgamation;
 import com.mateussdev.chemosyntehsis.Entities.generic.BaseOrganelle;
 import com.mateussdev.chemosyntehsis.Entities.Homunculus.Interfaces.IBiomassContainer;
+import com.mateussdev.chemosyntehsis.Entities.generic.BaseSiliconite;
 import com.mateussdev.chemosyntehsis.Systems.MobCapSystem.GlobalMobCap;
 import com.mateussdev.chemosyntehsis.Util.StaticSiliconiteMethods;
 import com.mateussdev.chemosyntehsis.Entities.silicon_roller.SiliconRoller;
@@ -21,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -36,6 +39,7 @@ import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -53,7 +57,9 @@ public class VascularRoller extends BaseOrganelle implements IBiomassContainer, 
         super(p_33002_, p_33003_);
     }
 
-    private int harpoon_cooldown = 80;
+    private static final int HARPOON_COOLDOWN = Config.COMMON.vasc_roller_harpoon_cooldown.get();
+
+    private int harpoon_cooldown = HARPOON_COOLDOWN;
 
     public static final EntityDataAccessor<Integer> COLLECTED_BIOMASS = SynchedEntityData.defineId(VascularRoller.class, EntityDataSerializers.INT);
     public static final EntityDataAccessor<Boolean> HARPOON_ATTACHED = SynchedEntityData.defineId(VascularRoller.class, EntityDataSerializers.BOOLEAN);
@@ -217,7 +223,32 @@ public class VascularRoller extends BaseOrganelle implements IBiomassContainer, 
 
     private void chooseAndSpawnAmalgamation(ServerLevel slvl, int attempts) {
         if(attempts <= 0) return;
-        AmalgamationDefinition definition = default_amalgamations.get(random.nextInt(default_amalgamations.size()));
+
+        //First check if a homunculus is spawnable
+        //Conditions - at least three amalgamations in radius A, and no other homunculi in radius B
+        AmalgamationDefinition definition;
+        BlockPos amalPosition = blockPosition();
+
+        //Check for amalgamations nearby
+        AABB searchBox1 = new AABB(amalPosition).inflate(30);
+
+        long amals = slvl.getEntitiesOfClass(BaseAmalgamation.class, searchBox1,
+                EntitySelector.NO_CREATIVE_OR_SPECTATOR
+        ).size();
+
+        //Check for amalgamations nearby
+        AABB searchBox2 = new AABB(amalPosition).inflate(300);
+
+        long amals2 = slvl.getEntitiesOfClass(BaseAmalgamation.class, searchBox1,
+                EntitySelector.NO_CREATIVE_OR_SPECTATOR
+        ).size();
+
+        if(amals2 == 0 && amals >= 3) {
+            definition = new AmalgamationDefinition(ModEntities.HOMUNCULUS_T1.get(), 1);
+        } else {
+            definition = default_amalgamations.get(random.nextInt(default_amalgamations.size()));
+        }
+
         if(GlobalMobCap.canSpawnUnique(slvl, definition.amalgamation, blockPosition(), 1, definition.minRadius)) {
             BaseAmalgamation amalgamation = definition.amalgamation.create(slvl);
             amalgamation.moveTo(position());
@@ -260,7 +291,7 @@ public class VascularRoller extends BaseOrganelle implements IBiomassContainer, 
             harpoon.RetractHarpoon();
         }
         entityData.set(HARPOON_ATTACHED, false);
-        harpoon_cooldown = random.nextInt(160);
+        harpoon_cooldown = HARPOON_COOLDOWN;
     }
 
     private BlockPos findNearbyFlesh() {
@@ -303,7 +334,7 @@ public class VascularRoller extends BaseOrganelle implements IBiomassContainer, 
         //Remove harpoon on world load to prevent issues with harpoons not being present
         entityData.set(HARPOON_ATTACHED, false);
 
-        harpoon_cooldown = 20 + random.nextInt(120);
+        harpoon_cooldown = HARPOON_COOLDOWN;
     }
 
     // ===== Saving ===== //

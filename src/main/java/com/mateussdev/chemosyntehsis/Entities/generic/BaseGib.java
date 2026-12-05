@@ -1,6 +1,7 @@
 package com.mateussdev.chemosyntehsis.Entities.generic;
 
 
+import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Core.ModBlocks;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
@@ -36,8 +37,8 @@ public abstract class BaseGib extends Entity implements GeoEntity {
     public static final EntityDataAccessor<Float> SCALE = SynchedEntityData.defineId(BaseGib.class, EntityDataSerializers.FLOAT);
     public static final EntityDataAccessor<Float> ROTATION = SynchedEntityData.defineId(BaseGib.class, EntityDataSerializers.FLOAT);
 
-    private static final int MERGE_COUNT = 4;
-    private static final int MERGE_RADIUS = 3;
+    private static final int MERGE_COUNT = Config.COMMON.gib_merge_requirement.get();
+    private static final int MERGE_RADIUS = Config.COMMON.gib_merge_radius.get();
 
     protected int evolution_t = 0;
 

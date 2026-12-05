@@ -1,5 +1,6 @@
 package com.mateussdev.chemosyntehsis.Entities.generic;
 
+import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Entities.Projectiles.basic_bulbs.BulbProjectileEntity;
 import com.mateussdev.chemosyntehsis.Entities.generic.AI.ConditionalAttackGoal;
 import com.mateussdev.chemosyntehsis.Entities.generic.AI.ConditionalFleeGoal;
@@ -48,15 +49,16 @@ public abstract class BaseSiliconite extends Monster implements GeoEntity {
     public static final EntityDataAccessor<Integer> BROKEN_OFF_BULBS_VALUE = SynchedEntityData.defineId(BaseSiliconite.class, EntityDataSerializers.INT);
 
     // ===== ENTITY CONSTANTS ===== //
-    //TODO: Hook up with config
+    //TODO: Replace flee health threshold with leverage system
+    @Deprecated
     private static final float FLEE_HEALTH_THRESHOLD = 0.4f;
-    private static final float TETHER_HEALTH_REQUIREMENT = 0.15f;
-    private static final float FIRE_DAMAGE_MULTIPLIER = 0.05f;
+    private static final float TETHER_HEALTH_REQUIREMENT = Config.COMMON.siliconites_tether_health_required.get().floatValue();
+    private static final float FIRE_DAMAGE_MULTIPLIER = Config.COMMON.siliconites_fire_damage_multiplier.get().floatValue();
 
     // ===== ENTITY VARS ===== //
     //Change in mob constructor
     public int bulbCount = 0;
-    protected float bulbBreakoffChance = 0.4f;
+    protected float bulbBreakoffChance = Config.COMMON.siliconites_bulb_breakoff_chance.get().floatValue();
 
     protected float tetherChance = 1.0f;
     protected boolean discardOnTether = false;

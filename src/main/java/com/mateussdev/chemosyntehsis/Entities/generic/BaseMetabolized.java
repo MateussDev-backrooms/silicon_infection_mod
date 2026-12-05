@@ -1,5 +1,6 @@
 package com.mateussdev.chemosyntehsis.Entities.generic;
 
+import com.mateussdev.chemosyntehsis.Config;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.Animation;
 import software.bernie.geckolib.core.animation.AnimationController;
@@ -21,7 +22,10 @@ import software.bernie.geckolib.core.object.PlayState;
 public class BaseMetabolized extends BaseTethered{
     protected BaseMetabolized(EntityType<? extends Monster> p_33002_, Level p_33003_) {
         super(p_33002_, p_33003_);
+        this.tetherChance = Config.COMMON.metabolized_tether_chance.get().floatValue();
     }
+
+    private static final float DODGE_CHANCE = Config.COMMON.metabolized_dodge_chance.get().floatValue();
 
     protected boolean isDodging = false;
     protected int dodgeAnim = 0;
@@ -50,7 +54,7 @@ public class BaseMetabolized extends BaseTethered{
     ///DOOOODGE mechanic
     @Override
     public boolean hurt(DamageSource pSource, float pAmount) {
-        if(random.nextFloat() < 0.75f) {
+        if(random.nextFloat() < DODGE_CHANCE) {
             //Check Dodge conditions
             if(
                     (pSource.getEntity() instanceof LivingEntity || pSource.getDirectEntity() != null)
