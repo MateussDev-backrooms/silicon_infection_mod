@@ -37,7 +37,7 @@ public class GlobalWarmingData extends SavedData {
 
     public static GlobalWarmingData load(CompoundTag tag) {
         GlobalWarmingData data = new GlobalWarmingData();
-        data.greenhousePoints = tag.getInt("GreenhousePoints");
+        data.greenhousePoints = tag.getFloat("GreenhousePoints");
         return data;
     }
 
@@ -48,7 +48,7 @@ public class GlobalWarmingData extends SavedData {
     }
 
     public float getRelativeTemperature() {
-        return greenhousePoints / 100.0f;
+        return greenhousePoints / 500.0f;
     }
 
     public float getAbsoluteTemperature(Level level, BlockPos pos) {
@@ -58,7 +58,7 @@ public class GlobalWarmingData extends SavedData {
         long dayTime = level.getDayTime() % 24000L;
         double timeRatio = dayTime / 24000.0;
         double sunFactor = -Math.cos(timeRatio * 2 * Math.PI);
-        float timeAdditionalTemp = (float)(sunFactor * 5.0f); // +-5C based on time of day
+        float timeAdditionalTemp = (float)(sunFactor * 5.0f); //+-5C based on time of day
 
         return getRelativeTemperature() + biomeBaseTemp + timeAdditionalTemp;
     }

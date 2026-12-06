@@ -1,6 +1,7 @@
 package com.mateussdev.chemosyntehsis.Util.Packets;
 
 import com.mateussdev.chemosyntehsis.Systems.UniversalTethering.CapabilityStuffs.TetheredCapabilityProvider;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.Mob;
 import net.minecraftforge.network.NetworkEvent;
@@ -29,8 +30,7 @@ public class TetheredSyncPacket {
 
     public void handle(Supplier<NetworkEvent.Context> ctx) {
         ctx.get().enqueueWork(() -> {
-            // This runs on the client
-            var level = net.minecraft.client.Minecraft.getInstance().level;
+            var level = Minecraft.getInstance().level;
             if (level == null) return;
 
             var entity = level.getEntity(entityId);

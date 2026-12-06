@@ -12,7 +12,8 @@
   "client": [
     "MixinGeoEntityRenderer",
     "MixinLivingEntityRenderer",
-    "ModelPartAccessor"
+    "ModelPartAccessor",
+    "MixinClientLevel"
   ],
   "server": [],
   "injectors": {

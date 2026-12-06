@@ -1,6 +1,7 @@
 package com.mateussdev.chemosyntehsis.Core;
 
 import com.mateussdev.chemosyntehsis.Chemosynthesis;
+import com.mateussdev.chemosyntehsis.Systems.GlobalWarming.GlobalWarmingPacket;
 import com.mateussdev.chemosyntehsis.Util.Packets.MutationSyncPacket;
 import com.mateussdev.chemosyntehsis.Util.Packets.TetheredSyncPacket;
 import net.minecraft.resources.ResourceLocation;
@@ -13,7 +14,7 @@ import java.util.Optional;
 public class ModNetworking {
     private static final String PROTOCOL = "1";
     public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(Chemosynthesis.MODID, "tether_sync"),
+            new ResourceLocation(Chemosynthesis.MODID, "silicon_sync"),
             () -> PROTOCOL,
             PROTOCOL::equals,
             PROTOCOL::equals
@@ -35,6 +36,14 @@ public class ModNetworking {
                 MutationSyncPacket::new,
                 MutationSyncPacket::handle,
                 Optional.empty()
+        );
+        CHANNEL.registerMessage(
+                2,
+                GlobalWarmingPacket.class,
+                GlobalWarmingPacket::encode,
+                GlobalWarmingPacket::decode,
+                GlobalWarmingPacket::handle,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT)
         );
     }
 }
