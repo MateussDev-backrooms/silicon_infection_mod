@@ -36,7 +36,7 @@ public class StandardTetheredBehavior implements ITetheredHook {
 
         //Global warming
         if (tickCounter % GLOBAL_WARMING_RATE == 0) {
-            GlobalWarmingData.get(slvl).addPoints(GLOBAL_WARMING_AMOUNT);
+            GlobalWarmingData.get(slvl).addPointsFancy(GLOBAL_WARMING_AMOUNT, slvl);
         }
 
         //Metabolism TODO: Actually make this

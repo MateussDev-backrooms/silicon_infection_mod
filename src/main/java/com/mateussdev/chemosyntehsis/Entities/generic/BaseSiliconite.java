@@ -9,6 +9,7 @@ import com.mateussdev.chemosyntehsis.Particles.SiliconiteParticles;
 import com.mateussdev.chemosyntehsis.Systems.GlobalWarming.GlobalWarmingData;
 import com.mateussdev.chemosyntehsis.Systems.UniversalTethering.UniversalTethering;
 import com.mateussdev.chemosyntehsis.Util.StaticSiliconiteMethods;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -28,6 +29,10 @@ import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.pathfinder.BlockPathTypes;
 import software.bernie.geckolib.animatable.GeoEntity;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.core.animatable.instance.AnimatableInstanceCache;
@@ -37,10 +42,14 @@ import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.model.GeoModel;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import java.util.HashMap;
+import java.util.Map;
+
 public abstract class BaseSiliconite extends Monster implements GeoEntity {
 
     protected BaseSiliconite(EntityType<? extends Monster> p_33002_, Level p_33003_) {
         super(p_33002_, p_33003_);
+        this.setPathfindingMalus(BlockPathTypes.DANGER_FIRE, 0.0F);
     }
 
     // ===== ENTITY CUSTOM DATA ===== //
@@ -54,6 +63,27 @@ public abstract class BaseSiliconite extends Monster implements GeoEntity {
     private static final float FLEE_HEALTH_THRESHOLD = 0.4f;
     private static final float TETHER_HEALTH_REQUIREMENT = Config.COMMON.siliconites_tether_health_required.get().floatValue();
     private static final float FIRE_DAMAGE_MULTIPLIER = Config.COMMON.siliconites_fire_damage_multiplier.get().floatValue();
+
+    //TODO: Config ts
+    private static final Map<Block, Float> BLOCK_PREFERENCE = new HashMap<>();
+
+    static {
+        BLOCK_PREFERENCE.put(Blocks.LAVA, 16f);
+        BLOCK_PREFERENCE.put(Blocks.FIRE, 16f);
+        BLOCK_PREFERENCE.put(Blocks.MAGMA_BLOCK, 8f);
+        BLOCK_PREFERENCE.put(Blocks.CAMPFIRE, 8f);
+        BLOCK_PREFERENCE.put(Blocks.SOUL_CAMPFIRE, 8f);
+        BLOCK_PREFERENCE.put(Blocks.FURNACE, 4f);
+        BLOCK_PREFERENCE.put(Blocks.BLAST_FURNACE, 4f);
+        BLOCK_PREFERENCE.put(Blocks.SMOKER, 4f);
+        BLOCK_PREFERENCE.put(Blocks.TORCH, 2f);
+        BLOCK_PREFERENCE.put(Blocks.SOUL_TORCH, 2f);
+        BLOCK_PREFERENCE.put(Blocks.WALL_TORCH, 2f);
+        BLOCK_PREFERENCE.put(Blocks.SOUL_WALL_TORCH, 2f);
+        BLOCK_PREFERENCE.put(Blocks.LANTERN, 2f);
+        BLOCK_PREFERENCE.put(Blocks.SOUL_LANTERN, 2f);
+        BLOCK_PREFERENCE.put(Blocks.JACK_O_LANTERN, 2f);
+    }
 
     // ===== ENTITY VARS ===== //
     //Change in mob constructor
@@ -150,6 +180,21 @@ public abstract class BaseSiliconite extends Monster implements GeoEntity {
                 this.evolve();
             }
         }
+    }
+
+    //When randomly wandering, go towards heat sources
+    @Override
+    public float getWalkTargetValue(BlockPos pPos) {
+        float walkTargetValue = super.getWalkTargetValue(pPos);
+        BlockState floor = level().getBlockState(pPos.below());
+        float modifier = 0;
+        for(Map.Entry<Block, Float> blockPref : BLOCK_PREFERENCE.entrySet()) {
+            if(floor.is(blockPref.getKey())) {
+                modifier = blockPref.getValue();
+                break;
+            }
+        }
+        return walkTargetValue + modifier;
     }
 
     // ===== ENTITY OVERRIDES N FUNCTIONALITY ===== //
@@ -256,7 +301,7 @@ public abstract class BaseSiliconite extends Monster implements GeoEntity {
 
     protected void releaseGasIntoAtmosphere(ServerLevel pLevel, float amount) {
         GlobalWarmingData globalWarmingData = GlobalWarmingData.get(pLevel);
-        globalWarmingData.addPoints(amount);
+        globalWarmingData.addPointsFancy(amount, pLevel);
         pLevel.playSound(null, this.blockPosition(), SoundEvents.CANDLE_EXTINGUISH, SoundSource.HOSTILE);
     }
 

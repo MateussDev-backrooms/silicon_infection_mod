@@ -1,17 +1,24 @@
 package com.mateussdev.chemosyntehsis.Systems.GlobalWarming;
 
+import com.mateussdev.chemosyntehsis.Chemosynthesis;
+import com.mateussdev.chemosyntehsis.Core.ModTags;
 import com.mateussdev.chemosyntehsis.Util.StaticSiliconiteMethods;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.DoubleBlockCombiner;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -22,6 +29,14 @@ import java.util.Map;
 
 public class GlobalWarmingConsequences {
     //In dis class r all of the effects of global warming!
+
+    private static final int PHASE0 = GlobalWarmingData.PHASE_DEFINITIONS[0].threshold;
+    private static final int PHASE1 = GlobalWarmingData.PHASE_DEFINITIONS[1].threshold;
+    private static final int PHASE2 = GlobalWarmingData.PHASE_DEFINITIONS[2].threshold;
+    private static final int PHASE3 = GlobalWarmingData.PHASE_DEFINITIONS[3].threshold;
+    private static final int PHASE4 = GlobalWarmingData.PHASE_DEFINITIONS[4].threshold;
+    private static final int PHASE5 = GlobalWarmingData.PHASE_DEFINITIONS[5].threshold;
+    private static final int PHASE6 = GlobalWarmingData.PHASE_DEFINITIONS[6].threshold;
 
     //Melting conversion table
     //Activates during 500 points
@@ -47,6 +62,8 @@ public class GlobalWarmingConsequences {
         scorchConversionTable.put(Blocks.MYCELIUM, Blocks.DIRT);
         scorchConversionTable.put(Blocks.MUD, Blocks.PACKED_MUD);
 
+        scorchConversionTable.put(Blocks.BLUE_ICE, Blocks.ICE);
+
         scorchConversionTable.put(Blocks.DIRT, Blocks.COARSE_DIRT);
         scorchConversionTable.put(Blocks.ROOTED_DIRT, Blocks.COARSE_DIRT);
 
@@ -61,42 +78,30 @@ public class GlobalWarmingConsequences {
         scorchConversionTable.put(Blocks.SUNFLOWER, Blocks.DEAD_BUSH);
         scorchConversionTable.put(Blocks.TALL_GRASS, Blocks.DEAD_BUSH);
 
-        scorchConversionTable.put(Blocks.ACACIA_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.OAK_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.SPRUCE_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.BIRCH_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.CHERRY_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.DARK_OAK_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.AZALEA_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.FLOWERING_AZALEA_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.JUNGLE_LEAVES, Blocks.AIR);
-        scorchConversionTable.put(Blocks.MANGROVE_LEAVES, Blocks.AIR);
-
     }
+
+    public static final TagKey<Block> IGNITABLE =
+            BlockTags.create(new ResourceLocation(Chemosynthesis.MODID, "ignitable"));
+    public static final float IGNITE_CHANCE = 0.05f;
 
     public static void meltIce(ServerLevel slvl, BlockPos.MutableBlockPos pos, BlockState state, float points, boolean surface) {
         //TODO: More points - more chance
         if (slvl.random.nextFloat() < 0.25f) return;
-
-        for(Map.Entry<Block, Block> entry : meltingConversionTable.entrySet()) {
-            if(state.getBlock() == entry.getKey()) {
-                slvl.setBlockAndUpdate(pos, entry.getValue().defaultBlockState());
-                return;
-            }
-        }
+        Block target = meltingConversionTable.get(state.getBlock());
+        if (target == null) return;
+        slvl.setBlockAndUpdate(pos, target.defaultBlockState());
     }
 
     public static void scorchBlocks(ServerLevel slvl, BlockPos.MutableBlockPos pos, BlockState state, float points, boolean surface) {
         //TODO: More points - more chance
         if (slvl.random.nextFloat() < 0.25f) return;
-        if(pos.getY() <= 40) return;
-
-        for(Map.Entry<Block, Block> entry : scorchConversionTable.entrySet()) {
-            if(state.getBlock() == entry.getKey()) {
-                slvl.setBlock(pos, entry.getValue().defaultBlockState(), 3);
-                return;
-            }
+        if(pos.getY() <= slvl.getSeaLevel()-5) return;
+        Block target = scorchConversionTable.get(state.getBlock());
+        if (target == null) {
+            if(state.is(BlockTags.LEAVES)) target = Blocks.AIR;
+            else return;
         }
+        slvl.setBlock(pos, target.defaultBlockState(), 2);
     }
 
     public static void dryFarmland(ServerLevel slvl, BlockPos pos, BlockState state, float points, boolean surface) {
@@ -109,11 +114,51 @@ public class GlobalWarmingConsequences {
         }
     }
 
+    public static void evaporateWater(ServerLevel slvl, BlockPos pos, BlockState state, float points, boolean surface) {
+        FluidState fluid = state.getFluidState();
+        if (!fluid.is(FluidTags.WATER) || !fluid.isSource()) return;
+
+        if (state.getBlock() instanceof LiquidBlock) {
+            slvl.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        } else if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+            slvl.setBlock(pos, state.setValue(BlockStateProperties.WATERLOGGED, false), 3);
+        } else {
+            return;
+        }
+        slvl.playSound(null, pos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.2f, 1.5f);
+        slvl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5, pos.getY() + 1.0, pos.getZ() + 0.5,
+                3, 0.3, 0.1, 0.3, 0.02);
+    }
+
+    public static void igniteRandomSide(ServerLevel level, BlockPos pos, BlockState state, float pts) {
+        if (!state.is(ModTags.IGNITABLE)) return;
+        if (level.random.nextFloat() >= ((pts >= PHASE6) ? IGNITE_CHANCE*4 : IGNITE_CHANCE)) return;
+
+        Direction face = Direction.getRandom(level.random);
+        if (!state.isFlammable(level, pos, face)) return;
+
+        BlockPos firePos = pos.relative(face);
+        if (!level.getBlockState(firePos).isAir()) return;
+
+        BlockState fire = Blocks.FIRE.defaultBlockState();
+        BooleanProperty side = PipeBlock.PROPERTY_BY_DIRECTION.get(face.getOpposite());
+        if (side != null && fire.hasProperty(side)) {
+            fire = fire.setValue(side, true);
+        }
+        if (fire.canSurvive(level, firePos)) level.setBlockAndUpdate(firePos, fire);
+    }
+
     public static boolean isSectionMeltIceRelevant(LevelChunkSection section) {
         return section.maybeHas(st -> meltingConversionTable.containsKey(st.getBlock()));
     }
     public static boolean isSectionScorchRelevant(LevelChunkSection section) {
         return section.maybeHas(st -> scorchConversionTable.containsKey(st.getBlock()));
+    }
+    public static boolean isSectionDryFarmlandRelevant(LevelChunkSection section) {
+        return section.maybeHas(st -> st.is(Blocks.FARMLAND));
+    }
+    public static boolean isSectionIgnitionRelevant(LevelChunkSection section) {
+        return section.maybeHas(st -> st.is(IGNITABLE));
     }
 
     public static void spawnBoilingSteam(ServerLevel level, ServerPlayer player) {
@@ -131,7 +176,7 @@ public class GlobalWarmingConsequences {
             level.sendParticles(ParticleTypes.BUBBLE_POP,
                     x + rnd.nextDouble(), y, z + rnd.nextDouble(), 2, 0.2, 0.0, 0.2, 0.02);
             if (rnd.nextInt(3) == 0) {
-                level.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                level.sendParticles(ParticleTypes.CLOUD,
                         x + rnd.nextDouble(), y, z + rnd.nextDouble(), 0, 0.0, 0.1, 0.0, 1.0);
             }
         }

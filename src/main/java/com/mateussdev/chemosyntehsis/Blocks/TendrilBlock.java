@@ -12,24 +12,42 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.level.block.MultifaceBlock;
-import net.minecraft.world.level.block.MultifaceSpreader;
+import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 
 import java.util.List;
 
-public class TendrilBlock extends MultifaceBlock {
+public class TendrilBlock extends MultifaceBlock implements SimpleWaterloggedBlock {
     private MultifaceSpreader spreader;
+    private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+
+
     public TendrilBlock(Properties pProperties) {
         super(pProperties
                 .speedFactor(0.7f)
                 .strength(0.2f)
-                .instabreak()
                 .noCollission()
         );
         spreader = new MultifaceSpreader(this);
+        this.registerDefaultState(this.defaultBlockState().setValue(WATERLOGGED, Boolean.valueOf(false)));
+    }
+
+    //Waterlogging functionality
+    @Override
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> pBuilder) {
+        super.createBlockStateDefinition(pBuilder);
+        pBuilder.add(WATERLOGGED);
+    }
+
+    @Override
+    public FluidState getFluidState(BlockState pState) {
+        return pState.getValue(WATERLOGGED) ? Fluids.WATER.getSource(false) : super.getFluidState(pState);
     }
 
     @Override
@@ -75,7 +93,7 @@ public class TendrilBlock extends MultifaceBlock {
         /// TODO MAKE A BETTER SYSTEM
 
         //Have a chance to spawn a bulb randomly
-        if(pRandom.nextFloat() < 0.1 && GlobalMobCap.canSpawnUnique(pLevel, ModEntities.VEG_BULB.get(), pPos, GlobalMobCap.BULB_CAP, 128)) {
+        if(pRandom.nextFloat() < 0.1 && GlobalMobCap.canSpawnUnique(pLevel, ModEntities.VEG_BULB.get(), GlobalMobCap.BULB_CAP)) {
             boolean canSpawnBulb = true;
             for(BaseOrganelle organelle : potentialSupporters) {
                 if(organelle.blockPosition().distSqr(pPos) < 4) {

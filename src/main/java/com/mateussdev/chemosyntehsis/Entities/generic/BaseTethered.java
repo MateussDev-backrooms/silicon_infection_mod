@@ -172,7 +172,7 @@ public class BaseTethered extends BaseSiliconite implements IGenomeModifiable {
         if (tickCount % IDLE_GLOBAL_WARMING_RATE == 0) {
             if (this.level() instanceof ServerLevel slvl) {
                 GlobalWarmingData data = GlobalWarmingData.get(slvl);
-                data.addPoints(0.01f);
+                data.addPointsFancy(0.05f, slvl);
             }
         }
 
@@ -537,10 +537,12 @@ public class BaseTethered extends BaseSiliconite implements IGenomeModifiable {
 
     @Override
     public void awardKillScore(Entity pKilled, int pScoreValue, DamageSource pSource) {
+        if(!(level() instanceof ServerLevel slvl)) return;
         if (pKilled instanceof LivingEntity le) {
             //Add tons of fitness points on kill
             reportFitness(le.getMaxHealth() * 2);
         }
+        this.releaseGasIntoAtmosphere(slvl, 1f);
         super.awardKillScore(pKilled, pScoreValue, pSource);
     }
 }

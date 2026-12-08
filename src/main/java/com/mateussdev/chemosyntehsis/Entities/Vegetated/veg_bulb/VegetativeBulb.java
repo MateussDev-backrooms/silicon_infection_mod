@@ -141,7 +141,7 @@ public class VegetativeBulb extends BaseOrganelle {
     @Override
     public void evolve() {
         if(this.level() instanceof ServerLevel slvl) {
-            if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.VEG_ROLLER.get(), blockPosition(), GlobalMobCap.BULB_CAP, 128)) {
+            if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.VEG_ROLLER.get(), GlobalMobCap.BULB_CAP)) {
 
                 List<BaseOrganelle> nearby_vegs = slvl.getEntitiesOfClass(
                         BaseOrganelle.class,

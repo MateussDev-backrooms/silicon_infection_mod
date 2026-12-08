@@ -10,5 +10,44 @@
       "silicon_mod:bulb_shatter_2",
       "silicon_mod:bulb_shatter_3"
     ]
+  },
+  "bulb_jerk": {
+    "subtitle": "sounds.silicon_mod.bulb_jerk",
+    "sounds": [
+      "silicon_mod:bulb_jerk_1",
+      "silicon_mod:bulb_jerk_2"
+    ]
+  },
+  "roller_footstep": {
+    "subtitle": "sounds.silicon_mod.roller_footstep",
+    "sounds": [
+      {
+        "name": "silicon_mod:roller_footstep_1",
+        "attenuation_distance": 6
+      },
+      {
+        "name": "silicon_mod:roller_footstep_2",
+        "attenuation_distance": 6
+      },
+      {
+        "name": "silicon_mod:roller_footstep_3",
+        "attenuation_distance": 6
+      }
+    ]
+  },
+  "analyzer_use": {
+    "subtitle": "sounds.silicon_mod.analyzer_use",
+    "sounds": ["silicon_mod:analyzer_use"]
+  },
+  "analyzer_warning": {
+    "subtitle": "sounds.silicon_mod.analyzer_warning",
+    "sounds": ["silicon_mod:analyzer_warning"]
+  },
+  "analyzer_danger": {
+    "subtitle": "sounds.silicon_mod.analyzer_danger",
+    "sounds": ["silicon_mod:analyzer_danger"]
+  },
+  "phase_change": {
+    "sounds": ["silicon_mod:phase_change"]
   }
 }

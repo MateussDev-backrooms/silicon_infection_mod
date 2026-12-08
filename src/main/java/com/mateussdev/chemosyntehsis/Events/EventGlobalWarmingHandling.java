@@ -1,7 +1,9 @@
 package com.mateussdev.chemosyntehsis.Events;
 
 import com.mateussdev.chemosyntehsis.Chemosynthesis;
+import com.mateussdev.chemosyntehsis.Core.ModEffects;
 import com.mateussdev.chemosyntehsis.Core.ModNetworking;
+import com.mateussdev.chemosyntehsis.Core.ModTags;
 import com.mateussdev.chemosyntehsis.Systems.GlobalWarming.GlobalWarmingClientState;
 import com.mateussdev.chemosyntehsis.Systems.GlobalWarming.GlobalWarmingConsequences;
 import com.mateussdev.chemosyntehsis.Systems.GlobalWarming.GlobalWarmingData;
@@ -17,7 +19,13 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -28,9 +36,11 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
+import net.minecraftforge.event.entity.living.MobSpawnEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.ChunkEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig;
@@ -48,11 +58,21 @@ public class EventGlobalWarmingHandling
 {
     //Constants
     private static final int ALL_HELL_BREAKS_LOOSE = 500;
+
+    private static final int PHASE0 = GlobalWarmingData.PHASE_DEFINITIONS[0].threshold;
+    private static final int PHASE1 = GlobalWarmingData.PHASE_DEFINITIONS[1].threshold;
+    private static final int PHASE2 = GlobalWarmingData.PHASE_DEFINITIONS[2].threshold;
+    private static final int PHASE3 = GlobalWarmingData.PHASE_DEFINITIONS[3].threshold;
+    private static final int PHASE4 = GlobalWarmingData.PHASE_DEFINITIONS[4].threshold;
+    private static final int PHASE5 = GlobalWarmingData.PHASE_DEFINITIONS[5].threshold;
+    private static final int PHASE6 = GlobalWarmingData.PHASE_DEFINITIONS[6].threshold;
+
     private static final int GLOBAL_WARMING_EFFECT_SPEED = 1;
     private static final int MIN_RADIUS = 5;
 
     //Packet thingamajigs
     private static final Map<ResourceKey<Level>, Float> lastSent = new HashMap<>();
+    private static final int EVAPORATION_POINT = PHASE6 + 2500;
 
 
     @SubscribeEvent
@@ -97,8 +117,15 @@ public class EventGlobalWarmingHandling
         float pts = GlobalWarmingData.get(level).getPoints();
         if (pts < ALL_HELL_BREAKS_LOOSE) return;
 
-        if (pts >= 20000 && level.getGameTime() % 4 == 0) {
+        //Boiling particles
+        if (pts >= PHASE6 && level.getGameTime() % 3 == 0) {
             for (ServerPlayer player : level.players()) GlobalWarmingConsequences.spawnBoilingSteam(level, player);
+        }
+
+        //Weather turnoff
+        if (pts < PHASE3 && level.getGameTime() % 10 == 0) {
+            //make rain impossible to increase
+            level.setRainLevel(0f);
         }
 
         int speed = GLOBAL_WARMING_EFFECT_SPEED;
@@ -137,33 +164,59 @@ public class EventGlobalWarmingHandling
                 applyEffects(level, pos, state, pts, false);
             }
         }
+
+        if (pts >= EVAPORATION_POINT) {
+            for (int i = 0; i < 2; i++) {
+                int x = rnd.nextInt(16), z = rnd.nextInt(16);
+                int y = chunk.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1;
+                if (y <= 30) continue;
+                BlockPos p = new BlockPos(minX + x, y, minZ + z);
+                GlobalWarmingConsequences.evaporateWater(level, p, chunk.getBlockState(p), pts, true);
+            }
+        }
     }
 
     private static boolean isSectionRelevant(LevelChunkSection section, float pts) {
-        //Melting ice:
         boolean relevant = false;
 
-        if(pts >= 500) {
+        //Melting ice
+        if(pts >= PHASE2) {
             relevant = relevant || GlobalWarmingConsequences.isSectionMeltIceRelevant(section);
         }
 
-        //Scorching:
-        if(pts >= 10000) {
+        //Dry farmland
+        if(pts >= PHASE3) {
+            relevant = relevant || GlobalWarmingConsequences.isSectionDryFarmlandRelevant(section);
+        }
+
+        //Scorching
+        if(pts >= PHASE4) {
             relevant = relevant || GlobalWarmingConsequences.isSectionScorchRelevant(section);
+        }
+
+        //Ignition
+        if(pts >= PHASE5) {
+            relevant = relevant || GlobalWarmingConsequences.isSectionIgnitionRelevant(section);
         }
 
         return relevant;
     }
 
     private static void applyEffects(ServerLevel level, BlockPos.MutableBlockPos pos, BlockState state, float pts, boolean surface) {
-        if(pts >= 500) {
+        if(pts >= PHASE2) {
             GlobalWarmingConsequences.meltIce(level, pos, state, pts, surface);
         }
-        if(pts >= 2500) {
+        if(pts >= PHASE3) {
             GlobalWarmingConsequences.dryFarmland(level, pos, state, pts, surface);
         }
-        if(pts >= 10000) {
+        if(pts >= PHASE4) {
             GlobalWarmingConsequences.scorchBlocks(level, pos, state, pts, surface);
+        }
+        if(pts >= PHASE5) {
+            GlobalWarmingConsequences.igniteRandomSide(level, pos, state, pts);
+        }
+        if(pts >= EVAPORATION_POINT) {
+            GlobalWarmingConsequences.evaporateWater(level, pos, state, pts, surface);
         }
     }
 
@@ -171,11 +224,69 @@ public class EventGlobalWarmingHandling
     @SubscribeEvent
     public static void onLivingTick(LivingEvent.LivingTickEvent e) {
         LivingEntity entity = e.getEntity();
-        if(entity.tickCount % 40 != 0) return;
         if(!(entity.level() instanceof ServerLevel slvl)) return;
-        if(!entity.isInWater() || !entity.isUnderWater()) return;
-        if(GlobalWarmingData.get(slvl).getPoints() < 20000) return;
+        if(StaticSiliconiteMethods.isMobFromChemosynthesisMod(entity)) return;
+        float pts = GlobalWarmingData.get(slvl).getPoints();
 
-        entity.hurt(slvl.damageSources().inFire(), 2.0f);
+        //Heat stroke
+        if(pts >= PHASE4) {
+            if ((entity.tickCount + entity.getId()) % 100 != 0) return;
+            if(pts < PHASE6) {
+                //If directly under the sky on the surface
+                if(!slvl.canSeeSky(entity.blockPosition())) return;
+            } else {
+                //Even underground
+                if(entity.getY() <= slvl.getSeaLevel()) return;
+            }
+            if (entity.isOnFire() || isHeatProtected(entity)) return;
+
+            float chanceMultiplier = 1;
+            if(pts >= PHASE5) chanceMultiplier = 2f;
+            if(pts >= PHASE6) chanceMultiplier = 2.5f;
+
+            if(entity.getRandom().nextFloat() < 0.3 * chanceMultiplier) {
+                MobEffectInstance heatstrokeEffect = new MobEffectInstance(ModEffects.HEATSTROKE.get(), 600, 1, false, false);
+                heatstrokeEffect.showIcon();
+                entity.addEffect(heatstrokeEffect);
+            }
+        }
+
+        //Set on fire
+        if(pts >= PHASE6) {
+            if ((entity.tickCount + entity.getId()) % 10 != 0) return;
+            if(!slvl.canSeeSky(entity.blockPosition())) return;
+            if (entity.isOnFire() || isHeatProtected(entity)) return;
+
+            entity.setSecondsOnFire(3);
+        }
+
+        //Boiling in water
+        if(pts >= PHASE6) {
+            if(entity.tickCount % 40 != 0) return;
+            if(!entity.isInWater()) return;
+            if(StaticSiliconiteMethods.isMobFromChemosynthesisMod(entity)) return;
+
+            entity.hurt(slvl.damageSources().inFire(), 2.0f);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onSpawnCheck(MobSpawnEvent.PositionCheck e) {
+        if (e.getSpawnType() != MobSpawnType.NATURAL) return;
+        EntityType<?> type = e.getEntity().getType();
+        if(StaticSiliconiteMethods.isMobFromChemosynthesisMod(e.getEntity())) return;
+        ServerLevel level = e.getLevel().getLevel();
+        GlobalWarmingData globalWarmingData = GlobalWarmingData.get(level);
+        if (globalWarmingData.get(level).getPoints() < PHASE5) return;
+
+        e.setResult(Event.Result.DENY);
+    }
+
+    private static boolean isHeatProtected(LivingEntity mob) {
+        if (mob.fireImmune() || mob.hasEffect(MobEffects.FIRE_RESISTANCE)) return true;
+        if (mob instanceof Player p && (p.isCreative() || p.isSpectator())) return true;
+
+        //TODO: Heat-proof armor
+        return false;
     }
 }

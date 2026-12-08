@@ -1,9 +1,0 @@
-{
-  "type": "silicon_mod:spawn_everywhere",
-  "spawner": {
-    "type": "silicon_mod:veg_bulb",
-    "weight": 50,
-    "minCount": 1,
-    "maxCount": 3
-  }
-}

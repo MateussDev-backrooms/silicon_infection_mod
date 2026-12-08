@@ -2,20 +2,25 @@ package com.mateussdev.chemosyntehsis.Entities.chunk_of_flesh;
 
 import com.mateussdev.chemosyntehsis.Core.ModBlocks;
 import com.mateussdev.chemosyntehsis.Core.ModEntities;
+import com.mateussdev.chemosyntehsis.Core.ModSounds;
 import com.mateussdev.chemosyntehsis.Entities.cluster_of_flesh.ClusterOfFlesh;
 import com.mateussdev.chemosyntehsis.Entities.generic.AI.HurtByNonSiliconiteGoal;
 import com.mateussdev.chemosyntehsis.Entities.generic.BaseHybrid;
 import com.mateussdev.chemosyntehsis.Entities.generic.BaseSiliconite;
+import com.mateussdev.chemosyntehsis.Entities.generic.GenericInterfaces.IMergingEntity;
 import com.mateussdev.chemosyntehsis.Particles.SiliconiteParticles;
 import com.mateussdev.chemosyntehsis.Util.StaticSiliconiteMethods;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
@@ -30,24 +35,25 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.core.animation.AnimatableManager;
 import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.model.GeoModel;
 
+import java.util.ArrayList;
 import java.util.List;
 
-public class ChunkOfFlesh extends BaseSiliconite {
+public class ChunkOfFlesh extends BaseSiliconite implements IMergingEntity {
     public ChunkOfFlesh(EntityType<? extends Monster> p_33002_, Level p_33003_) {
         super(p_33002_, p_33003_);
         this.tetherChance = 0f;
         this.bulbBreakoffChance = 0f;
     }
 
-    protected int evolution_t = 0;
-    private int clusterCooldown = 10; //In seconds
     public boolean mustEvolve = false;
     public boolean doBurrowAnim = false;
 
@@ -55,12 +61,82 @@ public class ChunkOfFlesh extends BaseSiliconite {
     public static final EntityDataAccessor<Boolean> IS_GOING_TO_BIOMUSH = SynchedEntityData.defineId(ChunkOfFlesh.class, EntityDataSerializers.BOOLEAN);
 
     private static final int MERGE_COUNT = 5;
-    private static final double MERGE_RADIUS = 3.5D;
+    private static final int MERGE_RADIUS = 3;
 
     private static final List<EntityType<? extends BaseHybrid>> HYBRID_EVOLUTION_RESULTS = List.of(
             ModEntities.THROMBOCYTE.get(),
             ModEntities.ERYTHROCYTE.get()
     );
+
+    @Override
+    protected @Nullable SoundEvent getAmbientSound() {
+        return ModSounds.BULB_JERK.get();
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pPos, BlockState pState) {
+        super.playStepSound(pPos, pState);
+        playSound(ModSounds.ROLLER_FOOTSTEP.get(), 0.15f, 1 + (random.nextFloat() * 2 - 1) * 0.2f);
+    }
+
+    //Merging setup
+    private boolean isActivelyMerging = false;
+    private boolean isInitiator = false;
+    private List<IMergingEntity> pendingMergingList = new ArrayList<>();
+    private int mergeT = 0;
+
+    @Override
+    public Entity getEntity() {
+        return this;
+    }
+
+    @Override
+    public int getMergeRadius() {
+        return MERGE_RADIUS;
+    }
+    @Override
+    public int getMergeRequirement() {
+        return MERGE_COUNT;
+    }
+
+    @Override
+    public boolean getIsActivelyMerging() {
+        return isActivelyMerging;
+    }
+    @Override
+    public void setIsActivelyMerging(boolean pIsActivelyMerging) {
+        isActivelyMerging = pIsActivelyMerging;
+    }
+    @Override
+    public boolean getIsInitiator() {
+        return isInitiator;
+    }
+    @Override
+    public void setIsInitiator(boolean pIsInitiator) {
+        isInitiator = pIsInitiator;
+    }
+
+    @Override
+    public List<? extends IMergingEntity> getPendingMerge() {
+        return pendingMergingList;
+    }
+    @Override
+    public void addPendingMerge(IMergingEntity newMergingEntity) {
+        pendingMergingList.add(newMergingEntity);
+    }
+
+    @Override
+    public int getMergeT() {
+        return mergeT;
+    }
+    @Override
+    public void setMergeT(int pMergeT) {
+        mergeT = pMergeT;
+    }
+    @Override
+    public void addMergeT(int delta) {
+        mergeT += delta;
+    }
 
     //##### Entity setup and stats #####//
     public static AttributeSupplier.Builder createAttributes() {
@@ -121,79 +197,41 @@ public class ChunkOfFlesh extends BaseSiliconite {
 
     private boolean _brw = true;
 
-    private int mergeT = 0;
     @Override
     public void tick() {
         super.tick();
+        if (!(this.level() instanceof ServerLevel slvl)) return;
+
         if (entityData.get(IS_BURROWING) && _brw) {
             this.level().playSound(this, this.blockPosition(), SoundEvents.WARDEN_DIG, SoundSource.HOSTILE, 1f, 1f);
             _brw = false;
         }
 
-        if (mustEvolve && evolution_t++ > 20) {
-            mergeIntoCluster();
-        }
-
-        if (++mergeT % 60 == 0) {
-            if (this.level() instanceof ServerLevel slvl && !this.mustEvolve && --clusterCooldown <= 0 && !entityData.get((IS_BURROWING))) {
-                List<ChunkOfFlesh> nearby = this.level().getEntitiesOfClass(
-                        ChunkOfFlesh.class,
-                        this.getBoundingBox().inflate(MERGE_RADIUS),
-                        c -> c != this && !c.mustEvolve && !c.entityData.get(IS_GOING_TO_BIOMUSH)
-                );
-
-                if (nearby.size() + 1 >= MERGE_COUNT) {
-                    initiateMerge(nearby);
-                }
+        //Merging
+        if(tickCount > 100 && !isPassenger() && !isActivelyMerging && !isInitiator) {
+            //Try to merge
+            if(tickCount % 20 == 0) {
+                initiateMerge(slvl);
             }
         }
+
+        tickMerging(slvl);
     }
 
-    private void initiateMerge(List<ChunkOfFlesh> others) {
-        if (!(this.level() instanceof ServerLevel slvl)) return;
-
-        this.mustEvolve = true;
-        for (ChunkOfFlesh c : others) { c.mustEvolve = true; }
-
-        Vec3 center = this.position();
-
-        for (ChunkOfFlesh c : others) {
-            Vec3 dir = center.subtract(c.position());
-            c.setDeltaMovement(dir);
-            c.setBurrowAnimation(true);
-        }
-
-        SiliconiteParticles.spawnBloodBurst(slvl, blockPosition());
-
-        slvl.scheduleTick(this.blockPosition(), Blocks.AIR, 20);
-    }
-
-    private void mergeIntoCluster() {
-        if (!(level() instanceof ServerLevel slvl)) return;
-
-        List<ChunkOfFlesh> all = slvl.getEntitiesOfClass(
-                ChunkOfFlesh.class,
-                this.getBoundingBox().inflate(MERGE_RADIUS),
-                c -> c.mustEvolve
-        );
-
-        if (all.stream().anyMatch(c -> c.getId() < this.getId())) return;
-
-        // Effects
-        SiliconiteParticles.spawnBloodBurst(slvl, this.blockPosition());
-        slvl.playSound(null, blockPosition(), SoundEvents.MUD_FALL, SoundSource.HOSTILE, 1f, 3f);
-
+    @Override
+    public void onFinishedMerging(ServerLevel slvl) {
         // Spawn Cluster
         ClusterOfFlesh cluster = ModEntities.CLUSTER_OF_FLESH.get().create(slvl);
         cluster.moveTo(this.getX(), this.getY(), this.getZ());
         slvl.addFreshEntity(cluster);
-
-        // Consume all chunks
-        for (ChunkOfFlesh c : all) {
-            c.discard();
-        }
+        this.discard();
     }
 
+    @Override
+    public void onMergedIntoInitiator(ServerLevel slvl) {
+        //Do nothing
+        //TODO: Effectz
+    }
 
     public void evolveIntoHybrid() {
         if (!(this.level() instanceof ServerLevel slvl)) return;

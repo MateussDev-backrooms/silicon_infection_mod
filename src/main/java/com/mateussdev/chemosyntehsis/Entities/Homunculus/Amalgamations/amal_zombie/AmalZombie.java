@@ -52,7 +52,7 @@ public class AmalZombie extends BaseAmalgamation implements IBiomassGenerator {
 
         if(this.level() instanceof ServerLevel slvl) {
             if(tickCount % 240 == 0) {
-                if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.CHUNK_OF_FLESH.get(), blockPosition(), 300, 128)) {
+                if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.CHUNK_OF_FLESH.get(), 300)) {
                     slvl.playSound(
                             null,
                             blockPosition(),

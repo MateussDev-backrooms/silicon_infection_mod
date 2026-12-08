@@ -32,6 +32,7 @@ public class GlobalWarmingClientState {
         display = Mth.lerp(0.02f, display, target);
     }
 
+    //Gives a number between 0 and 1 depending on how close the current display is to the start and end
     public static float intensity(float start, float end) {
         return Mth.clamp((display - start) / (end - start), 0f, 1f);
     }

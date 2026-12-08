@@ -52,8 +52,8 @@
   "entity.silicon_mod.amal_turret": "Turret Amalgamation",
   "item.silicon_mod.spawn_amal_radar": "Ear Amalgamation Spawn Egg",
   "entity.silicon_mod.amal_radar": "Ear Amalgamation",
-  "item.silicon_mod.spawn_amal_converter": "Converter Amalgamation Spawn Egg",
-  "entity.silicon_mod.amal_converter": "Converter Amalgamation",
+  "item.silicon_mod.spawn_amal_converter": "[WIP] Converter Amalgamation Spawn Egg",
+  "entity.silicon_mod.amal_converter": "[WIP] Converter Amalgamation",
 
 
   "item.silicon_mod.spawn_thrombocyte": "Thrombocyte Spawn Egg",
@@ -63,11 +63,12 @@
   "item.silicon_mod.spawn_astrocyte": "Astrocyte Spawn Egg",
   "entity.silicon_mod_astrocyte": "Astrocyte",
 
-  "item.silicon_mod.spawn_perfocyte": "Perfocyte Spawn Egg",
+  "item.silicon_mod.spawn_perfocyte": "[WIP] Perfocyte Spawn Egg",
   "entity.silicon_mod_perfocyte": "Perfocyte",
 
-
   "creativetab.silicon_tab": "Chemosynthesiss",
+
+  "effect.silicon_mod.heat_stroke": "Heat stroke",
 
   "block.silicon_mod.tendrils": "Silicate Tendrils",
   "block.silicon_mod.sulfurized_tendrils": "Sulfurized Silicate Tendrils",
@@ -85,5 +86,6 @@
   "block.silicon_mod.silicated_deepslate_l4": "Silicated Deepslate",
   "block.silicon_mod.silicated_log_l4": "Silicated Log",
 
-  "sound.silicon_mod.amal_radar_scream": "Ear Amalgamation Screams"
+  "sounds.silicon_mod.amal_radar_scream": "Ear-piercing scream",
+  "sounds.silicon_mod.bulb_shatter": "Bulb shatters"
 }

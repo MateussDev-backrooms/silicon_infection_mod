@@ -34,12 +34,12 @@ public class EventClientGlobalWarmingHandling {
 
         if (level.effects().skyType() != DimensionSpecialEffects.SkyType.NORMAL) return;
 
-        float intensity = GlobalWarmingClientState.intensity(2500f, 20000f);
+        float intensity = GlobalWarmingClientState.intensity(5000f, 50000);
         if (intensity <= 0f) return;
 
         RandomSource rnd = level.random;
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        int attempts = Mth.ceil(intensity * 30);
+        int attempts = Mth.ceil(intensity * 60);
 
         for (int i = 0; i < attempts; i++) {
             double x = player.getX() + rnd.nextInt(33) - 16 + rnd.nextDouble();
@@ -62,20 +62,11 @@ public class EventClientGlobalWarmingHandling {
     public static void onFogColor(ViewportEvent.ComputeFogColor e) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) return;
-        float i = GlobalWarmingSkyTint.intensity(level);
+        float i = GlobalWarmingSkyTint.customSkyColFactor(level);
         if (i <= 0f) return;
         float b = Math.max(e.getRed(), Math.max(e.getGreen(), e.getBlue()));
         e.setRed(Mth.lerp(i, e.getRed(), (float) GlobalWarmingSkyTint.FOG_ORANGE.x * b));
         e.setGreen(Mth.lerp(i, e.getGreen(), (float) GlobalWarmingSkyTint.FOG_ORANGE.y * b));
         e.setBlue(Mth.lerp(i, e.getBlue(), (float) GlobalWarmingSkyTint.FOG_ORANGE.z * b));
-    }
-
-    @SubscribeEvent
-    public static void onFogRender(ViewportEvent.RenderFog e) {
-        ClientLevel level = Minecraft.getInstance().level;
-        if (level == null) return;
-        float i = GlobalWarmingSkyTint.intensity(level);
-        if (i <= 0f) return;
-        e.setNearPlaneDistance(Mth.lerp(i, e.getNearPlaneDistance(), 0.1f));
     }
 }

@@ -90,7 +90,7 @@ public class BulbProjectileEntity extends AbstractArrow implements GeoAnimatable
             if (others.stream().anyMatch(c -> c.getId() < this.getId())) return;
 
             // Spawn Bulb instantly if possible
-            if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.VEG_BULB.get(), blockPosition(), GlobalMobCap.BULB_CAP, 128)) {
+            if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.VEG_BULB.get(), GlobalMobCap.BULB_CAP)) {
                 VegetativeBulb vegetativeBulb = ModEntities.VEG_BULB.get().create(slvl);
 
                 vegetativeBulb.moveTo(this.getX(), this.getY(), this.getZ());
@@ -107,7 +107,7 @@ public class BulbProjectileEntity extends AbstractArrow implements GeoAnimatable
     }
 
     public void vegetate(ServerLevel slvl) {
-        if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.VEG_BULB.get(), blockPosition(), GlobalMobCap.BULB_CAP, 128)) {
+        if(GlobalMobCap.canSpawnUnique(slvl, ModEntities.VEG_BULB.get(), GlobalMobCap.BULB_CAP)) {
             VegetativeBulb bulb = ModEntities.VEG_BULB.get().create(slvl);
             bulb.moveTo(this.position());
             slvl.sendParticles(
@@ -192,7 +192,7 @@ public class BulbProjectileEntity extends AbstractArrow implements GeoAnimatable
         super.onHitBlock(pResult);
 
         if (level() instanceof ServerLevel slvl) {
-            if (level().random.nextFloat() < 0.6f || !GlobalMobCap.canSpawnUnique(slvl, ModEntities.BULB_PROJECTILE.get(), blockPosition(), 128, 128)) {
+            if (level().random.nextFloat() < 0.6f || !GlobalMobCap.canSpawnUnique(slvl, ModEntities.BULB_PROJECTILE.get(), 128)) {
                 slvl.playSound(null, blockPosition(), ModSounds.BULB_SHATTER.get(), SoundSource.AMBIENT, 0.3f, 1f);
                 SiliconiteParticles.spawnBloodHit(slvl, this.position());
                 this.discard();

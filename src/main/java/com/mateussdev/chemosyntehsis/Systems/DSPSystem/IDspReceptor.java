@@ -1,5 +1,6 @@
 package com.mateussdev.chemosyntehsis.Systems.DSPSystem;
 
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ChunkPos;
@@ -16,10 +17,19 @@ public interface IDspReceptor {
 
     default void emitDSP(DSPType type, float v, Mob self) {
         ChunkPos pos = new ChunkPos(self.blockPosition());
-        ServerLevel serverLevel = (ServerLevel) self.level();
-        DirectiveSignalingProteinData data = DirectiveSignalingProteinData.get(serverLevel);
+        ServerLevel slvl = (ServerLevel) self.level();
+        DirectiveSignalingProteinData data = DirectiveSignalingProteinData.get(slvl);
 
-        //Write into the aggregate field
+        //Particle effect
+        for(int i=0; i<5; i++) {
+            slvl.sendParticles(ParticleTypes.CLOUD,
+                    self.getX() + self.getRandom().nextDouble() - (self.getBbWidth()/2),
+                    self.getY() - (self.getBbHeight()/2),
+                    self.getZ() + self.getRandom().nextDouble() - (self.getBbWidth()/2),
+                    2, 0.2, 0.0, 0.2, 0.02);
+        }
+
+        //Write into save game
         data.dspMap
                 .computeIfAbsent(pos, k -> new EnumMap<>(DSPType.class))
                 .merge(type, v, Float::sum);
@@ -54,7 +64,7 @@ public interface IDspReceptor {
             getInternalBuffer().computeIfPresent(type, (k, v) -> Math.max(0f, v - bufferDecayRate()));
         }
 
-        // Check thresholds
+        //Check thresholds
         List<DSPThreshold> triggered = new ArrayList<>();
         for (DSPThreshold threshold : getThresholds()) {
             float buffered = getInternalBuffer().getOrDefault(threshold.type(), 0f);

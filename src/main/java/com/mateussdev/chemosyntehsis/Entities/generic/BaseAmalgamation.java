@@ -62,7 +62,7 @@ public class BaseAmalgamation extends BaseOrganelle implements IDspReceptor {
                     toRemoveBlocks = BlockPos.betweenClosedStream(removeBox).toArray().length;
                 }
 
-                if(toRemoveBlocks > 0) {
+                if(toRemoveBlocks > 0 && hasSettled) {
                     for(BlockPos pos : BlockPos.betweenClosed((int) removeBox.minX, (int) removeBox.minY, (int) removeBox.minZ, (int) removeBox.maxX, (int) removeBox.maxY, (int) removeBox.maxZ)) {
                         BlockState state = slvl.getBlockState(pos);
 
@@ -77,12 +77,10 @@ public class BaseAmalgamation extends BaseOrganelle implements IDspReceptor {
 
             if (basePlacementT < 60) {
 
-                //Platform creation
                 if (basePlacementT % 5 == 0) {
                     Direction attachDir = entityData.get(ALIGNMENT);
                     Direction buildDir = attachDir.getOpposite();
 
-                    //The centre of our construction platform
                     BlockPos centerOrigin = this.blockPosition().relative(buildDir);
 
 
@@ -125,6 +123,7 @@ public class BaseAmalgamation extends BaseOrganelle implements IDspReceptor {
             if(regenT<240) regenT++;
             else {
                 heal(1f);
+                this.releaseGasIntoAtmosphere(slvl, 1f);
                 regenT=0;
             }
 

@@ -1,0 +1,14 @@
+{
+  "type": "silicon_mod:spawn_everywhere",
+  "spawners": [
+    { "type": "silicon_mod:veg_bulb", "weight": 40, "minCount": 2, "maxCount": 4 },
+    { "type": "silicon_mod:silicon_roller", "weight": 30, "minCount": 1, "maxCount": 4 },
+    { "type": "silicon_mod:cluster_of_flesh", "weight": 25, "minCount": 1, "maxCount": 3 },
+    { "type": "silicon_mod:teth_cow", "weight": 20, "minCount": 2, "maxCount": 4 },
+    { "type": "silicon_mod:teth_sheep", "weight": 20, "minCount": 2, "maxCount": 4 },
+    { "type": "silicon_mod:teth_pig", "weight": 20, "minCount": 2, "maxCount": 4 },
+    { "type": "silicon_mod:teth_skeleton", "weight": 20, "minCount": 1, "maxCount": 2 },
+    { "type": "silicon_mod:teth_zombie", "weight": 20, "minCount": 1, "maxCount": 4 },
+    { "type": "silicon_mod:teth_villager", "weight": 20, "minCount": 1, "maxCount": 2 }
+  ]
+}

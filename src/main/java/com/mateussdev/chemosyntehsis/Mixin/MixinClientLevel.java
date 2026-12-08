@@ -14,17 +14,19 @@ public class MixinClientLevel {
     @Inject(method = "getSkyColor", at = @At("RETURN"), cancellable = true)
     private void tintSky(Vec3 pos, float partialTick, CallbackInfoReturnable<Vec3> cir) {
         ClientLevel self = (ClientLevel) (Object) this;
-        float i = GlobalWarmingSkyTint.intensity(self);
+        float i = GlobalWarmingSkyTint.customSkyColFactor(self);
         if (i <= 0f) return;
+
+        float skyProgress = GlobalWarmingSkyTint.skyGradientFactor(self);
         Vec3 base = cir.getReturnValue();
         double brightness = Math.max(base.x, Math.max(base.y, base.z));
-        cir.setReturnValue(base.lerp(GlobalWarmingSkyTint.ORANGE.scale(brightness), i));
+        cir.setReturnValue(base.lerp(GlobalWarmingSkyTint.SKY_COLOR_PROGRESSION.sample(skyProgress).scale(brightness), i));
     }
 
     @Inject(method = "getCloudColor", at = @At("RETURN"), cancellable = true)
     private void tintClouds(float partialTick, CallbackInfoReturnable<Vec3> cir) {
         ClientLevel self = (ClientLevel) (Object) this;
-        float i = GlobalWarmingSkyTint.intensity(self);
+        float i = GlobalWarmingSkyTint.customSkyColFactor(self);
         if (i <= 0f) return;
         Vec3 base = cir.getReturnValue();
         double brightness = Math.max(base.x, Math.max(base.y, base.z));

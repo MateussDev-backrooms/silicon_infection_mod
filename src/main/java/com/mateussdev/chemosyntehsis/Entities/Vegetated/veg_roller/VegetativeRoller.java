@@ -50,7 +50,7 @@ public class VegetativeRoller extends BaseOrganelle {
     @Override
     public void evolve() {
         if(this.level() instanceof ServerLevel slvl) {
-            if(GlobalMobCap.canSpawnGeneral(slvl, blockPosition(), GlobalMobCap.BULB_CAP*2, 128)) {
+            if(GlobalMobCap.canSpawnGeneral(slvl, GlobalMobCap.BULB_CAP*2)) {
                 List<VascularRoller> vasculars = slvl.getEntitiesOfClass(
                         VascularRoller.class,
                         this.getBoundingBox().inflate(5),
@@ -63,7 +63,7 @@ public class VegetativeRoller extends BaseOrganelle {
                     StaticSiliconiteMethods.spawnTransformationParticle(slvl, blockPosition());
                     this.discard();
                 } else {
-                    if (!GlobalMobCap.canSpawnUnique(slvl, ModEntities.SILICON_ROLLER.get(), blockPosition(), 128, 128)) {
+                    if (!GlobalMobCap.canSpawnUnique(slvl, ModEntities.SILICON_ROLLER.get(), 128)) {
                         //reset metabolism
                         entityData.set(METABOLISM_VALUE, 0);
                         return;

@@ -1,8 +1,13 @@
 package com.mateussdev.chemosyntehsis.Entities.silicon_roller;
 
+import com.mateussdev.chemosyntehsis.Core.ModSounds;
 import com.mateussdev.chemosyntehsis.Entities.Projectiles.basic_bulbs.BulbProjectileEntity;
 import com.mateussdev.chemosyntehsis.Entities.generic.BaseSiliconite;
 import com.mateussdev.chemosyntehsis.Util.StaticSiliconiteMethods;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import org.jetbrains.annotations.Nullable;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.model.GeoModel;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +40,18 @@ public class SiliconRoller extends BaseSiliconite {
     }
 
     public int deathTime = 0;
+
+    @Override
+    protected @Nullable SoundEvent getAmbientSound() {
+        return ModSounds.BULB_JERK.get();
+    }
+
+    @Override
+    protected void playStepSound(BlockPos pPos, BlockState pState) {
+        super.playStepSound(pPos, pState);
+        playSound(ModSounds.ROLLER_FOOTSTEP.get(), 0.15f, 1 + (random.nextFloat() * 2 - 1) * 0.2f);
+    }
+
     @Override
     protected void tickDeath() {
         if(this.level() instanceof ServerLevel slvl) {
@@ -49,6 +66,7 @@ public class SiliconRoller extends BaseSiliconite {
                         SoundSource.HOSTILE,
                         1f,
                         1f);
+                releaseGasIntoAtmosphere(slvl, 1f);
                 this.level().broadcastEntityEvent(this, (byte)60);
                 this.remove(RemovalReason.KILLED);
             }
@@ -56,7 +74,7 @@ public class SiliconRoller extends BaseSiliconite {
     }
 
     public void explodeIntoBulbs() {
-        for (int i = 0; i < getBulbCount()-getBrokenOffBulbs(); i++) {
+        for (int i = 0; i < scrambled_bulbs.length-getBrokenOffBulbs(); i++) {
             BulbProjectileEntity shard = new BulbProjectileEntity(level(),this);
             shard.shoot(
                     level().random.triangle(0, 1),

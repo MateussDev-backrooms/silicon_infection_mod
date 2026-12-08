@@ -180,6 +180,8 @@ public class AmalRadar extends BaseAmalgamation {
         }
     }
 
+    public BlockPos alertedPosition;
+
     @Override
     public void tick() {
         super.tick();
@@ -190,6 +192,7 @@ public class AmalRadar extends BaseAmalgamation {
                 alertT--;
                 if(alertT<=0) {
                     entityData.set(IS_ALERTED, false);
+                    alertedPosition = null;
                 }
             }
 
@@ -207,19 +210,20 @@ public class AmalRadar extends BaseAmalgamation {
                     if (tracker.score <= 0) {
                         positionIterator.remove();
                     } else if (tracker.score >= 200) {
-                        //TODO : ALERT TO LOCATION
-                        sendPatrol(tracker.position);
+                        alertedPosition = tracker.position;
                         scream(tracker.position);
                         positionIterator.remove(); // Remove after alerting
                     }
                 }
             }
 
-            //Sync to client
-            // Sync data to client
-            if (this.tickCount % 5 == 0) { // Sync every 5 ticks (4 times per second)
+            if (this.tickCount % 20 == 0) {
                 syncPingDataToClient();
-//                StaticSiliconiteMethods.debugLog(sonarPingData.size()+" <- Server. Client -> "+getClientPingData().size());
+
+                //Continuously send out
+                if(alertedPosition != null) {
+                    sendPatrol(alertedPosition);
+                }
             }
         }
     }
@@ -278,14 +282,12 @@ public class AmalRadar extends BaseAmalgamation {
             );
 
 
-//            StaticSiliconiteMethods.debugLog("Alerted "+all.size()+" siliconites to location");
             List<LivingEntity> potentialTargets = slvl.getEntitiesOfClass(LivingEntity.class, new AABB(pos).inflate(1f), StaticSiliconiteMethods::shouldAttackMob);
 
             LivingEntity potentialTarget = null;
 
             if(!potentialTargets.isEmpty()) {
                 potentialTarget = potentialTargets.get(0);
-//                StaticSiliconiteMethods.debugLog("Targeting mob: "+potentialTarget.getType().toString());
             }
 
             for(BaseSiliconite siliconite : all) {
@@ -304,21 +306,6 @@ public class AmalRadar extends BaseAmalgamation {
         entityData.set(IS_ALERTED, true);
         alertT = 221;
         playSound(ModSounds.AMAL_RADAR_SCREAM.get(), 3f, 1f+(random.nextFloat()*2-1)/5);
-
-//        AABB boundingBox = new AABB(blockPosition()).inflate(5);
-//
-//        if(level() instanceof ServerLevel slvl) {
-//            List<AmalRadar> radars = slvl.getEntitiesOfClass(
-//                    AmalRadar.class,
-//                    boundingBox,
-//                    e -> e.alertT <= 0
-//            );
-//
-//            for(AmalRadar radar : radars) {
-//                radar.sendPatrol(pos);
-//                radar.scream(pos);
-//            }
-//        }
     }
 
     @Override
@@ -397,7 +384,6 @@ public class AmalRadar extends BaseAmalgamation {
 
         @Override
         public boolean handleGameEvent(ServerLevel serverLevel, GameEvent gameEvent, GameEvent.Context context, Vec3 vec3) {
-//            StaticSiliconiteMethods.debugLog("Hi hello hi there, " + gameEvent.getName());
             onHeardGameEvent(gameEvent, context, vec3);
             return false;
         }

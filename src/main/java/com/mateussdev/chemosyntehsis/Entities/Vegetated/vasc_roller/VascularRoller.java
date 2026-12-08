@@ -195,6 +195,7 @@ public class VascularRoller extends BaseOrganelle implements IBiomassContainer, 
                         this.getBoundingBox().inflate(2.5)
                 );
                 if(getBiomass() > 30) {
+                    this.releaseGasIntoAtmosphere(slvl, 5f);
                     if (amalgams.isEmpty()) {
                         //choose random non-mob based amalgamation
                         chooseAndSpawnAmalgamation(slvl, 10);
@@ -249,14 +250,10 @@ public class VascularRoller extends BaseOrganelle implements IBiomassContainer, 
             definition = default_amalgamations.get(random.nextInt(default_amalgamations.size()));
         }
 
-        if(GlobalMobCap.canSpawnUnique(slvl, definition.amalgamation, blockPosition(), 1, definition.minRadius)) {
-            BaseAmalgamation amalgamation = definition.amalgamation.create(slvl);
-            amalgamation.moveTo(position());
-            slvl.addFreshEntity(amalgamation);
-            this.discard();
-        } else {
-            chooseAndSpawnAmalgamation(slvl, attempts-1);
-        }
+        BaseAmalgamation amalgamation = definition.amalgamation.create(slvl);
+        amalgamation.moveTo(position());
+        slvl.addFreshEntity(amalgamation);
+        this.discard();
     }
 
     @Override

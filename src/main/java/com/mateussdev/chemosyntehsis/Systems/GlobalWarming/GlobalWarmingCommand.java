@@ -13,24 +13,24 @@ import net.minecraft.server.level.ServerPlayer;
 public class GlobalWarmingCommand {
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext context, Commands.CommandSelection selection) {
         dispatcher.register(Commands.literal("globalwarming")
-                .then(Commands.literal("add")
+                .then(Commands.literal("add_points")
                         .then(Commands.argument("points", IntegerArgumentType.integer())
                                 .executes(ctx -> {
                                     int points = IntegerArgumentType.getInteger(ctx, "points");
                                     ServerLevel level = ctx.getSource().getLevel();
                                     GlobalWarmingData data = GlobalWarmingData.get(level);
-                                    data.addPoints(points);
+                                    data.addPointsFancy(points, level);
                                     ctx.getSource().sendSuccess(() -> Component.literal("Added " + points + " greenhouse points."), false);
                                     return 1;
                                 })))
-                .then(Commands.literal("addDegrees")
+                .then(Commands.literal("add_degrees")
                         .then(Commands.argument("degrees", FloatArgumentType.floatArg())
                                 .executes(ctx -> {
                                     float degrees = FloatArgumentType.getFloat(ctx, "degrees");
-                                    int points = (int)(degrees * 100);
+                                    int points = (int)(degrees * GlobalWarmingData.POINT_TO_DEGREE_FACTOR);
                                     ServerLevel level = ctx.getSource().getLevel();
                                     GlobalWarmingData data = GlobalWarmingData.get(level);
-                                    data.addPoints(points);
+                                    data.addPointsFancy(points, level);
                                     ctx.getSource().sendSuccess(() -> Component.literal("Added " + degrees + "°C worth of greenhouse points (" + points + " points)."), false);
                                     return 1;
                                 })))
@@ -51,16 +51,29 @@ public class GlobalWarmingCommand {
                                     ), false);
                             return 1;
                         }))
-                .then(Commands.literal("setphase")
-                        .then(Commands.argument("phase", IntegerArgumentType.integer(0, GlobalWarmingData.PHASE_THRESHOLD.length - 1))
+                .then(Commands.literal("set_phase")
+                        .then(Commands.argument("phase", IntegerArgumentType.integer(0, GlobalWarmingData.PHASE_DEFINITIONS.length - 1))
                                 .executes(ctx -> {
                                     int phaseIndex = Math.min(IntegerArgumentType.getInteger(ctx, "phase"), 6);
                                     ServerLevel level = ctx.getSource().getLevel();
                                     GlobalWarmingData data = GlobalWarmingData.get(level);
-                                    int newPoints = GlobalWarmingData.PHASE_THRESHOLD[phaseIndex];
-                                    data.addPoints(newPoints - data.getPoints()); // Difference to reach new phase
+                                    int newPoints = GlobalWarmingData.PHASE_DEFINITIONS[phaseIndex].threshold;
+                                    data.addPointsFancy(newPoints - data.getPoints(), level); // Difference to reach new phase
                                     ctx.getSource().sendSuccess(() -> Component.literal(
-                                            "Set phase to " + phaseIndex + " (" + "eff" + "). Greenhouse points: " + newPoints
+                                            "Set phase to " + phaseIndex + " (" + GlobalWarmingData.PHASE_DEFINITIONS[phaseIndex].phaseName + "). Greenhouse points: " + newPoints
+                                    ), false);
+                                    return 1;
+                                }))
+                )
+                .then(Commands.literal("set_points")
+                        .then(Commands.argument("points", IntegerArgumentType.integer(0, 999999))
+                                .executes(ctx -> {
+                                    int points = Math.min(IntegerArgumentType.getInteger(ctx, "points"), 999999);
+                                    ServerLevel level = ctx.getSource().getLevel();
+                                    GlobalWarmingData data = GlobalWarmingData.get(level);
+                                    data.setPoints(points);
+                                    ctx.getSource().sendSuccess(() -> Component.literal(
+                                            "Set points to " + points
                                     ), false);
                                     return 1;
                                 }))

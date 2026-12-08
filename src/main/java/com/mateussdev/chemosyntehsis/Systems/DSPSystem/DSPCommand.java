@@ -28,7 +28,7 @@ public class DSPCommand {
 
                         // Query (with optional radius)
                         .then(Commands.literal("query")
-                                .executes(ctx -> executeQuery(ctx, 3))            // default radius = 3
+                                .executes(ctx -> executeQuery(ctx, 3))
                                 .then(Commands.argument("radius", IntegerArgumentType.integer(1, 16))
                                         .executes(ctx -> executeQuery(ctx, IntegerArgumentType.getInteger(ctx, "radius")))))
 
@@ -124,8 +124,8 @@ public class DSPCommand {
                 "=== DSP Levels within " + radius + " chunks of [" + center.x + ", " + center.z + "] ==="
         ).withStyle(ChatFormatting.GOLD), false);
 
-        source.sendSuccess(() -> Component.literal(header.toString()).withStyle(ChatFormatting.WHITE), false);
-        source.sendSuccess(() -> Component.literal(separator).withStyle(ChatFormatting.DARK_GRAY), false);
+        source.sendSuccess(() -> Component.literal(header.toString()), false);
+        source.sendSuccess(() -> Component.literal(separator), false);
 
         // Print each row
         for (Map.Entry<ChunkPos, EnumMap<DSPType, Float>> entry : chunkData.entrySet()) {
@@ -139,7 +139,7 @@ public class DSPCommand {
                 String formatted = (val > 0) ? String.format("%6.1f", val) : "  0.0 ";
                 row.append(" | ").append(formatted);
             }
-            source.sendSuccess(() -> Component.literal(row.toString()).withStyle(ChatFormatting.GREEN), false);
+            source.sendSuccess(() -> Component.literal(row.toString()), false);
         }
 
         return 1;
@@ -163,7 +163,7 @@ public class DSPCommand {
         source.sendSuccess(() -> Component.literal(
                 String.format("Added %.2f %s to chunk [%d, %d]",
                         amount, type.name(), chunkPos.x, chunkPos.z)
-        ).withStyle(ChatFormatting.AQUA), false);
+        ), false);
 
         return 1;
     }
@@ -186,7 +186,7 @@ public class DSPCommand {
         source.sendSuccess(() -> Component.literal(
                 String.format("Set %s to %.2f in chunk [%d, %d]",
                         type.name(), amount, chunkPos.x, chunkPos.z)
-        ).withStyle(ChatFormatting.AQUA), false);
+        ), false);
 
         return 1;
     }
@@ -215,7 +215,7 @@ public class DSPCommand {
         source.sendSuccess(() -> Component.literal(
                 String.format("Removed %.2f %s (new value: %.2f) in chunk [%d, %d]",
                         amount, type.name(), newValue, chunkPos.x, chunkPos.z)
-        ).withStyle(ChatFormatting.AQUA), false);
+        ), false);
 
         return 1;
     }
@@ -235,7 +235,7 @@ public class DSPCommand {
         if (receptors.isEmpty()) {
             source.sendSuccess(() -> Component.literal(
                     "No DSP receptors found within 32 blocks."
-            ).withStyle(ChatFormatting.GRAY), false);
+            ), false);
             return 1;
         }
 
@@ -249,7 +249,7 @@ public class DSPCommand {
 
         source.sendSuccess(() -> Component.literal(
                 "=== Directive Signaling Protein Receptors within 32 blocks (" + receptors.size() + " found) ==="
-        ).withStyle(ChatFormatting.GOLD), false);
+        ), false);
 
         for (Mob mob : active) {
             printReceptor(source, origin, mob);
@@ -258,7 +258,7 @@ public class DSPCommand {
         if (!empty.isEmpty()) {
             source.sendSuccess(() -> Component.literal(
                     "--- Empty Buffers (" + empty.size() + ") ---"
-            ).withStyle(ChatFormatting.DARK_GRAY), false);
+            ), false);
 
             for (Mob mob : empty) {
                 BlockPos mobPos = mob.blockPosition();
@@ -269,7 +269,7 @@ public class DSPCommand {
                                 mob.getType().getDescriptionId(),
                                 mob.getX(), mob.getY(), mob.getZ(),
                                 distance)
-                ).withStyle(ChatFormatting.DARK_GRAY), false);
+                ), false);
             }
         }
 
@@ -289,7 +289,7 @@ public class DSPCommand {
                         mob.getType().getDescriptionId(),
                         mob.getX(), mob.getY(), mob.getZ(),
                         distance)
-        ).withStyle(ChatFormatting.YELLOW), false);
+        ), false);
 
         for (DSPType type : DSPType.values()) {
             float value = buffer.getOrDefault(type, 0f);
@@ -305,14 +305,14 @@ public class DSPCommand {
 
             source.sendSuccess(() -> Component.literal(
                     String.format("    %-35s %s %.1f/%.0f", type.name(), bar, value, capacity)
-            ).withStyle(barColor), false);
+            ), false);
         }
 
         List<DSPThreshold> thresholds = receptor.getThresholds();
         if (!thresholds.isEmpty()) {
             source.sendSuccess(() -> Component.literal(
                     "    Thresholds:"
-            ).withStyle(ChatFormatting.AQUA), false);
+            ), false);
 
             for (DSPThreshold threshold : thresholds) {
                 float current = buffer.getOrDefault(threshold.type(), 0f);

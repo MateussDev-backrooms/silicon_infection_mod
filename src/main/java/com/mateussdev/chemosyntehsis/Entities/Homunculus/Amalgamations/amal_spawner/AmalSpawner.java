@@ -58,7 +58,7 @@ public class AmalSpawner extends BaseAmalgamation {
 
         if(level() instanceof ServerLevel slvl) {
             if(tickCount % 240 == 0) {
-                if(random.nextFloat() < 0.4f && GlobalMobCap.canSpawnGeneral(slvl, blockPosition(), 600, 128)) {
+                if(random.nextFloat() < 0.4f && GlobalMobCap.canSpawnGeneral(slvl, 600)) {
                     slvl.playSound(
                             null,
                             blockPosition(),

@@ -1,5 +1,6 @@
 package com.mateussdev.chemosyntehsis.Systems.UniversalTethering;
 
+import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Core.ModEntities;
 import com.mateussdev.chemosyntehsis.Core.ModNetworking;
 import com.mateussdev.chemosyntehsis.Entities.generic.AI.HurtByNonSiliconiteGoal;
@@ -32,6 +33,8 @@ public class UniversalTethering {
             //the key is the target mob and the value is the tether result
             new HashMap<>();
 
+    public static final boolean ENABLE_UNIVERSAL_TETHERING = Config.SYSTEMS.universal_tethering_enabled.get();
+
     public static List<EntityType<? extends Entity>> blacklistedEntities = List.of(
             EntityType.ARMOR_STAND,
             EntityType.MINECART,
@@ -40,7 +43,8 @@ public class UniversalTethering {
             EntityType.FURNACE_MINECART,
             EntityType.HOPPER_MINECART,
             EntityType.SPAWNER_MINECART,
-            EntityType.TNT_MINECART
+            EntityType.TNT_MINECART,
+            EntityType.PLAYER
     );
 
     static {
@@ -71,6 +75,12 @@ public class UniversalTethering {
                 tetherTarget.discard();
             } else {
                 //Conditions for tethering
+
+                //Cannot universally tether if system is disabled
+                if(!ENABLE_UNIVERSAL_TETHERING) {
+                    StaticSiliconiteMethods.splitIntoChunks(serverLevel, tetherTarget.blockPosition(), Mth.clamp(Mth.ceil(StaticSiliconiteMethods.boundingBoxVolume(tetherTarget.getBoundingBox())), 2, 64));
+                    tetherTarget.discard();
+                }
 
                 //Cannot be from my own mod
                 if(StaticSiliconiteMethods.isMobFromChemosynthesisMod(tetherTarget)) return;
@@ -111,6 +121,7 @@ public class UniversalTethering {
         }
     }
 
+    //TODO: Make this system not suck
     public static void universalTetherMob(Mob mob) {
         mob.getCapability(TetheredCapabilityProvider.TETHERED_CAP).ifPresent(cap -> {
             if (!cap.isTethered()) {
@@ -145,7 +156,7 @@ public class UniversalTethering {
     }
 
     private static void clearAsTargetFromNearby(Mob newlyTethered) {
-        // Search in a reasonable radius — 32 blocks covers any realistic combat scenario
+        // Search in a reasonable radius - 32 blocks covers any realistic combat scenario
         var nearbyMobs = newlyTethered.level().getEntitiesOfClass(
                 Mob.class,
                 newlyTethered.getBoundingBox().inflate(32),
@@ -153,7 +164,7 @@ public class UniversalTethering {
         );
 
         for (Mob nearby : nearbyMobs) {
-            // Only clear if it's a tethered mob — untethered enemies can keep fighting each other
+            // Only clear if it's a tethered mob - untethered enemies can keep fighting each other
             if (isTethered(nearby)) {
                 nearby.setTarget(null);
             }

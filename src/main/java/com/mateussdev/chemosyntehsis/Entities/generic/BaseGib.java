@@ -3,6 +3,7 @@ package com.mateussdev.chemosyntehsis.Entities.generic;
 
 import com.mateussdev.chemosyntehsis.Config;
 import com.mateussdev.chemosyntehsis.Core.ModBlocks;
+import com.mateussdev.chemosyntehsis.Entities.generic.GenericInterfaces.IMergingEntity;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -23,11 +24,12 @@ import software.bernie.geckolib.core.animation.AnimationController;
 import software.bernie.geckolib.core.animation.RawAnimation;
 import software.bernie.geckolib.util.GeckoLibUtil;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static com.mateussdev.chemosyntehsis.Util.StaticSiliconiteMethods.spawnBloodBurst;
 
-public abstract class BaseGib extends Entity implements GeoEntity {
+public abstract class BaseGib extends Entity implements GeoEntity, IMergingEntity {
 
     protected int age;
     protected int lifetime = 2400;
@@ -40,14 +42,12 @@ public abstract class BaseGib extends Entity implements GeoEntity {
     private static final int MERGE_COUNT = Config.COMMON.gib_merge_requirement.get();
     private static final int MERGE_RADIUS = Config.COMMON.gib_merge_radius.get();
 
-    protected int evolution_t = 0;
 
     public BaseGib(EntityType<?> pEntityType, Level pLevel) {
         super(pEntityType, pLevel);
     }
 
-
-
+    //Animation thingamajigs
     private final AnimatableInstanceCache anim_cache = GeckoLibUtil.createInstanceCache(this);
 
     @Override
@@ -62,6 +62,66 @@ public abstract class BaseGib extends Entity implements GeoEntity {
             return event.setAndContinue(RawAnimation.begin().thenLoop("idle"));
         }));
     }
+
+    //Merging setup (Copy this to mobs I wanna merge)
+    private boolean isActivelyMerging = false;
+    private boolean isInitiator = false;
+    private List<IMergingEntity> pendingMergingList = new ArrayList<>();
+    private int mergeT = 0;
+
+    @Override
+    public Entity getEntity() {
+        return this;
+    }
+
+    @Override
+    public int getMergeRadius() {
+        return MERGE_RADIUS;
+    }
+    @Override
+    public int getMergeRequirement() {
+        return MERGE_COUNT;
+    }
+
+    @Override
+    public boolean getIsActivelyMerging() {
+        return isActivelyMerging;
+    }
+    @Override
+    public void setIsActivelyMerging(boolean pIsActivelyMerging) {
+        isActivelyMerging = pIsActivelyMerging;
+    }
+    @Override
+    public boolean getIsInitiator() {
+        return isInitiator;
+    }
+    @Override
+    public void setIsInitiator(boolean pIsInitiator) {
+        isInitiator = pIsInitiator;
+    }
+
+    @Override
+    public List<? extends IMergingEntity> getPendingMerge() {
+        return pendingMergingList;
+    }
+    @Override
+    public void addPendingMerge(IMergingEntity newMergingEntity) {
+        pendingMergingList.add(newMergingEntity);
+    }
+
+    @Override
+    public int getMergeT() {
+        return mergeT;
+    }
+    @Override
+    public void setMergeT(int pMergeT) {
+        mergeT = pMergeT;
+    }
+    @Override
+    public void addMergeT(int delta) {
+        mergeT += delta;
+    }
+
 
     // ===== Core behavior ===== //
 
@@ -111,70 +171,14 @@ public abstract class BaseGib extends Entity implements GeoEntity {
             }
 
             //Merging
-            if(tickCount > 100 && !isPassenger()) {
-                //Don't turn into flesh pile instantly
-                if (mustMerge && evolution_t++ > 20) {
-                    mergeIntoFleshPile();
+            if(tickCount > 100 && !isPassenger() && !isActivelyMerging && !isInitiator) {
+                //Try to merge
+                if(tickCount % 40 == 0) {
+                    initiateMerge(slvl);
                 }
-                if(tickCount % 60 == 0) {
-                    List<BaseGib> nearby = level().getEntitiesOfClass(
-                            BaseGib.class,
-                            this.getBoundingBox().inflate(MERGE_RADIUS),
-                            c -> c != this && !c.mustMerge
-                    );
-
-                    if (nearby.size() + 1 >= MERGE_COUNT) {
-                        initiateMerge(nearby);
-                    }
-                }
-
-            }
-        }
-    }
-
-    // ===== Gib merging into flesh pile ===== //
-
-    private void initiateMerge(List<BaseGib> others) {
-        this.mustMerge = true;
-
-        for (BaseGib c : others) {
-            c.mustMerge = true;
-        }
-
-        if (level() instanceof ServerLevel slvl) {
-            Vec3 center = this.position();
-
-            // Suck the others inward (visual feedback)
-            for (BaseGib c : others) {
-                Vec3 dir = center.subtract(c.position()).normalize();
-                c.setDeltaMovement(dir.scale(0.33f));
             }
 
-            spawnBloodBurst(slvl, blockPosition());
-
-            slvl.scheduleTick(this.blockPosition(), Blocks.AIR, 20);
-        }
-    }
-
-    private void mergeIntoFleshPile() {
-        if (!(level() instanceof ServerLevel slvl)) return;
-
-        List<BaseGib> all = slvl.getEntitiesOfClass(
-                BaseGib.class,
-                this.getBoundingBox().inflate(MERGE_RADIUS),
-                c -> c.mustMerge
-        );
-
-        // Only ONE gib does the spawn
-        if (all.stream().anyMatch(c -> c.getId() < this.getId())) return;
-
-        // Create flesh pile
-        slvl.setBlock(blockPosition(), ModBlocks.FLESH_PILE.get().defaultBlockState(), 3);
-
-
-        // Consume all chunks
-        for (BaseGib c : all) {
-            c.discard();
+            tickMerging(slvl);
         }
     }
 
@@ -201,5 +205,17 @@ public abstract class BaseGib extends Entity implements GeoEntity {
     @Override
     public boolean isPushable() {
         return true;
+    }
+
+    //Gib Merging logic
+
+    @Override
+    public void onMergedIntoInitiator(ServerLevel slvl) {
+        spawnBloodBurst(slvl, blockPosition());
+    }
+
+    @Override
+    public void onFinishedMerging(ServerLevel slvl) {
+        slvl.setBlock(blockPosition(), ModBlocks.FLESH_PILE.get().defaultBlockState(), 3);
     }
 }

@@ -44,6 +44,7 @@ public class Chemosynthesis
         ModParticles.register(modEventBus);
         ModSounds.register(modEventBus);
         ModBiomeModifiers.register(modEventBus);
+        ModEffects.register(modEventBus);
         ModNetworking.register();
 
         ModMutations.register(modEventBus);
